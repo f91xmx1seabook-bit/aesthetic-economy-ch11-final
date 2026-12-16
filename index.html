@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>美學經濟｜第11章 ESG 與生成式 AI 發展｜期末報告完整互動簡報（98 站）</title>
 <style>
 :root{
@@ -324,6 +327,18 @@ body.view3d #card{opacity:0!important;pointer-events:none;transform:scale(.985)}
 #card.s5grid .fs-text{display:flex;flex-direction:column}
 #card.s5grid .fs-text>.blk.grid{flex:1}
 #card.s5grid .fs-text>.blk.grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* DH-4：全螢幕按鈕與窄螢幕頂列 */
+#btnF.on{background:var(--ink-primary);color:#fff;border-color:var(--ink-primary)}
+#btnF.on kbd{background:rgba(255,255,255,.2)}
+:fullscreen .top-bar,:fullscreen #card{}
+@media (max-width:760px){
+ .top-bar{height:auto;min-height:52px;padding:6px 10px;flex-wrap:wrap}
+ .brand-text .brand-sub{display:none}.brand-title{font-size:12px}
+ .top-actions{flex-wrap:wrap;justify-content:flex-end}
+ .icon-btn{padding:6px 10px;font-size:12.5px}
+}
+@media print{#btnF{display:none!important}}
 </style>
 </head>
 <body>
@@ -336,6 +351,7 @@ body.view3d #card{opacity:0!important;pointer-events:none;transform:scale(.985)}
   <div class="font-scale-group"><button class="scale-btn" id="fsm" title="縮小字級">A-</button><span class="scale-label" id="fsl">100%</span><button class="scale-btn" id="fsp" title="放大字級">A+</button></div>
   <button class="icon-btn" id="btnV" title="切換：看 3D 場景／回到簡報">看 3D 場景 <kbd>V</kbd></button>
   <button class="icon-btn" id="btnG">總覽 <kbd>G</kbd></button>
+  <button class="icon-btn" id="btnF" title="全螢幕（F）">⛶ 全螢幕 <kbd>F</kbd></button>
  </div>
 </header>
 <section id="card"></section>
@@ -54445,8 +54461,26 @@ addEventListener('keydown',e=>{
   else if(e.key==='g'||e.key==='G')toggleG();
   else if(e.key==='v'||e.key==='V')toggleV();
   else if(e.key==='Escape'){$('#overview').classList.remove('open');if(document.body.classList.contains('view3d'))setView3d(false);}
+  else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();toggleFs();}
   else if(e.key==='Home')go(0);else if(e.key==='End')go(N-1);
 });
+
+// DH-4：全螢幕按鈕（F 切換）。不支援 Fullscreen API 的環境（如 iPhone Safari）改顯示提示。
+const FS_MSG='iPhone 不支援網頁全螢幕，請用 Safari 分享 → 加入主畫面，或將手機橫放。';
+const fsCur=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+function fsSync(){const on=!!fsCur(),b=$('#btnF');b.classList.toggle('on',on);b.innerHTML=on?'離開全螢幕 <kbd>F</kbd>':'⛶ 全螢幕 <kbd>F</kbd>';b.title=on?'離開全螢幕（F）':'全螢幕（F）';}
+function fsRelayout(){const run=()=>{try{STAGE.resize();STAGE.layoutScreens(idx);}catch(e){}const c=$('#card');if(c.classList.contains('fitcard'))fitCard(c);};run();requestAnimationFrame(()=>{run();setTimeout(run,200);});}
+function toggleFs(){
+  const d=document,el=d.documentElement;
+  if(fsCur()){const ex=d.exitFullscreen||d.webkitExitFullscreen;if(ex){try{const p=ex.call(d);if(p&&p.catch)p.catch(()=>{});}catch(e){}}return;}
+  const req=el.requestFullscreen||el.webkitRequestFullscreen;
+  const en=d.fullscreenEnabled!==undefined?d.fullscreenEnabled:(d.webkitFullscreenEnabled!==undefined?d.webkitFullscreenEnabled:!!req);
+  if(!req||!en){alert(FS_MSG);return;}
+  try{const p=req.call(el);if(p&&p.catch)p.catch(()=>alert(FS_MSG));}catch(e){alert(FS_MSG);}
+}
+$('#btnF').onclick=toggleFs;
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>d0(ev));
+function d0(ev){document.addEventListener(ev,()=>{fsSync();fsRelayout();});}
 addEventListener('resize',()=>{STAGE.resize();STAGE.layoutScreens(idx);clearTimeout(window.__rf);window.__rf=setTimeout(()=>{const c=$('#card');if(c.classList.contains('fitcard'))fitCard(c);},150);});
 window.__deck={go:(i)=>go(i,true),count:N,get idx(){return idx;},check:()=>{const b=document.querySelector('.fs-text')||document.querySelector('.card-body');const c=$('#card');return {no:ST[idx].no,title:(c.querySelector('.title')||{}).textContent||'',overflow:b?b.scrollHeight>b.clientHeight+2:false,wide:c.classList.contains('wide'),screens:STAGE.screenCount(),anchor:ST[idx].anchor};}};
 /* ---- 啟動 ---- */
